@@ -86,16 +86,14 @@ function createStyleq(options?: StyleqOptions): Styleq {
         let classNameChunk = '';
 
         // Check the cache to see if we've already done this work
-        if (nextCache != null && nextCache.has(style)) {
+        const cacheEntry = nextCache != null ? nextCache.get(style) : null;
+        if (cacheEntry != null) {
           // Cache: read
-          const cacheEntry = nextCache.get(style);
-          if (cacheEntry != null) {
-            classNameChunk = cacheEntry[0];
-            debugString = cacheEntry[2];
-            // $FlowIgnore
-            definedProperties.push.apply(definedProperties, cacheEntry[1]);
-            nextCache = cacheEntry[3];
-          }
+          classNameChunk = cacheEntry[0];
+          debugString = cacheEntry[2];
+          // $FlowIgnore
+          definedProperties.push.apply(definedProperties, cacheEntry[1]);
+          nextCache = cacheEntry[3];
         }
         // Update the chunks with data from this object
         else {
