@@ -95,6 +95,45 @@ describe('transform: styles', () => {
     expect(styleRtl).toEqual({ opacity: 1 });
   });
 
+  test('transforms styles from last to first', () => {
+    const order = [];
+    const styleqWithOrder = styleq.factory({
+      transform(style) {
+        order.push(style.a);
+        return style;
+      }
+    });
+    styleqWithOrder({ $$css: true, a: 'a1' }, [
+      { $$css: true, a: 'a2' },
+      { $$css: true, a: 'a3' }
+    ]);
+    expect(order).toEqual(['a3', 'a2', 'a1']);
+  });
+
+  test('skips only null, undefined and false', () => {
+    const seen = [];
+    const styleqWithSeen = styleq.factory({
+      transform(style) {
+        seen.push(style);
+        return style;
+      }
+    });
+    const result = styleqWithSeen(null, undefined, false, 0, '');
+    expect(result).toEqual(['', null, '']);
+    expect(seen).toEqual(['', 0]);
+  });
+
+  test('transforms deeply nested styles', () => {
+    let styles = fixture;
+    for (let i = 0; i < 50000; i++) {
+      styles = [styles];
+    }
+    isRTL = false;
+    expect(styleqWithLocalization(styles)[0]).toBe(
+      'margin-left-0px margin-right-10px'
+    );
+  });
+
   test('memoizes results', () => {
     const firstStyle = localizeStyle(fixture, false);
     const secondStyle = localizeStyle(fixture, false);
