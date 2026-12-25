@@ -229,6 +229,32 @@ const complexNestedStyleFixture = [
   ]
 ];
 
+const mixedStyleFixture2 = {
+  $$css: true,
+  backgroundColor: 'backgroundColor-m',
+  color: 'color-m'
+};
+
+const mixedStyleFixture4 = {
+  $$css: true,
+  backgroundColor: 'backgroundColor-m',
+  color: 'color-m',
+  display: 'display-m',
+  fontSize: 'fontSize-m'
+};
+
+const mixedStyleFixture8 = {
+  $$css: true,
+  backgroundColor: 'backgroundColor-m',
+  color: 'color-m',
+  display: 'display-m',
+  fontSize: 'fontSize-m',
+  lineHeight: 'lineHeight-m',
+  marginTop: 'marginTop-m',
+  paddingTop: 'paddingTop-m',
+  zIndex: 'zIndex-m'
+};
+
 /**
  * Performance tests
  */
@@ -379,6 +405,38 @@ test('merged inline style (mix disabled)', () => {
       zIndex: '0'
     }
   );
+});
+
+// COMPILED STYLE WITH INLINE STYLE
+
+test('compiled (2) with inline style', () => {
+  styleq(mixedStyleFixture2, { width: '10px' });
+});
+
+test('compiled (2) with inline style (new object)', () => {
+  styleq({ ...mixedStyleFixture2 }, { width: '10px' });
+});
+
+test('compiled (4) with inline style', () => {
+  styleq(mixedStyleFixture4, { width: '10px' });
+});
+
+test('compiled (4) with inline style (new object)', () => {
+  styleq({ ...mixedStyleFixture4 }, { width: '10px' });
+});
+
+test('compiled (8) with inline style', () => {
+  styleq(mixedStyleFixture8, { width: '10px' });
+});
+
+test('compiled (8) with inline style (new object)', () => {
+  styleq({ ...mixedStyleFixture8 }, { width: '10px' });
+});
+
+const reusedStyleFixture = { ...mixedStyleFixture8 };
+
+test('compiled (reused + new object) with inline style', () => {
+  styleq(reusedStyleFixture, { ...mixedStyleFixture2 }, { width: '10px' });
 });
 
 suite.run();
