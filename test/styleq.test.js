@@ -222,6 +222,26 @@ describe('styleq()', () => {
     expect(inlineStyle3).toEqual(null);
   });
 
+  test('dedupes against cached styles that follow an empty inline style', () => {
+    const a = { $$css: true, a: 'a' };
+    const inline = { a: 'inline' };
+    styleq([a]);
+    expect(styleq([inline, a, {}])).toEqual(['a', null, '']);
+  });
+
+  test('supports calls made while merging', () => {
+    const a = { $$css: true, x: 'ax', y: 'ay' };
+    const b = {
+      $$css: true,
+      y: 'by',
+      get x() {
+        styleq({ $$css: true, x: 'n', q: 'q' }, { $$css: true, y: 'm' });
+        return 'bx';
+      }
+    };
+    expect(styleq([a, b])[0]).toBe('by bx');
+  });
+
   test('disableMix dedupes inline styles', () => {
     const [, inlineStyle] = styleqNoMix([{ a: 'a' }, { a: 'aa' }]);
     expect(inlineStyle).toEqual({ a: 'aa' });
@@ -249,6 +269,63 @@ describe('styleq()', () => {
 
     // Both should produce: [ 'a hover$a b', { b: 'b' } ]
     expect(styleqNoMix([a, b, binline])).toEqual(styleqNoMix([a, binline, b]));
+  });
+
+  test('returns the same result however often a style is reused', () => {
+    const reused = { $$css: true, a: 'a', b: 'b', c: null };
+    for (let i = 0; i < 200; i++) {
+      const created = { $$css: true, b: 'b2', c: 'c2' };
+      expect(styleq(reused, created, { a: 1 })).toEqual([
+        'b2 c2',
+        { a: 1 },
+        ''
+      ]);
+    }
+  });
+
+  test('ignores invalid values however often a style is reused', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const invalid = { $$css: true, a: 'a', b: 1 };
+    for (let i = 0; i < 200; i++) {
+      expect(styleq(invalid, { c: 1 })).toEqual(['a', { c: 1 }, '']);
+    }
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  test('reads a style again after one of its getters throws', () => {
+    let fail = true;
+    const style = {
+      $$css: true,
+      a: 'a',
+      get b() {
+        if (fail) {
+          throw new Error('fail');
+        }
+        return 'b';
+      }
+    };
+    for (let i = 0; i < 200; i++) {
+      expect(() => styleq(style, { c: 1 })).toThrow('fail');
+    }
+    fail = false;
+    expect(styleq(style, { c: 1 })).toEqual(['a b', { c: 1 }, '']);
+  });
+
+  test('caches several styles before the same style', () => {
+    const last = { $$css: 'last', a: 'a-last', b: 'b-last' };
+    const others = ['x', 'y', 'z'].map((name) => ({
+      $$css: name,
+      a: `a-${name}`,
+      c: `c-${name}`
+    }));
+    for (let i = 0; i < 5; i++) {
+      others.forEach((other) => {
+        const result = styleq(other, last);
+        expect(result).toEqual(styleqNoCache(other, last));
+        expect(result[0]).toBe(`c-${other.$$css} a-last b-last`);
+      });
+    }
   });
 
   test('supports generating debug strings', () => {
