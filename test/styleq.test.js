@@ -7,6 +7,8 @@
 
 'use strict';
 
+import v8 from 'v8';
+import vm from 'vm';
 import { styleq } from '../src/styleq';
 
 const styleqNoCache = styleq.factory({ disableCache: true });
@@ -220,6 +222,202 @@ describe('styleq()', () => {
     const [className3, inlineStyle3] = styleq([a, b, binlinealt]);
     expect(className3).toBe('a focus$a');
     expect(inlineStyle3).toEqual(null);
+  });
+
+  // Inline styles override class names in CSS, whatever order the styles were
+  // passed in. So when styles are mixed, a property must never be left in both
+  // the className and the inline style.
+  describe('mixing compiled and inline styles', () => {
+    const a = { $$css: 'a', x: 'x-a', y: 'y-a' };
+    const b = { $$css: 'b', y: 'y-b', z: 'z-b' };
+    const i = { y: 'y-i', w: 'w-i' };
+
+    // toEqual ignores the order of keys, but the order affects CSS precedence
+    const merge = (fn, styles) => {
+      const [className, inlineStyle, debugString] = fn(styles);
+      return [
+        className,
+        inlineStyle && Object.entries(inlineStyle),
+        debugString
+      ];
+    };
+
+    const w = ['w', 'w-i'];
+    const y = ['y', 'y-i'];
+    const cases = [
+      ['a, b, inline', [a, b, i], ['x-a z-b', [y, w], 'a; b']],
+      ['a, inline, b', [a, i, b], ['x-a y-b z-b', [w], 'a; b']],
+      ['inline, a, b', [i, a, b], ['x-a y-b z-b', [w], 'a; b']],
+      ['b, a, inline', [b, a, i], ['z-b x-a', [y, w], 'b; a']],
+      ['b, inline, a', [b, i, a], ['z-b x-a y-a', [w], 'b; a']],
+      ['inline, b, a', [i, b, a], ['z-b x-a y-a', [w], 'b; a']],
+      ['inline, a, inline', [i, a, i], ['x-a', [y, w], 'a']]
+    ];
+
+    test.each(cases)('%s', (_, styles, expected) => {
+      // The same result is expected with a cold cache, a warm cache, and when
+      // the cache was filled by merging the compiled styles on their own.
+      expect(merge(styleqNoCache, styles)).toEqual(expected);
+      for (let n = 0; n < 5; n++) {
+        expect(merge(styleq, styles)).toEqual(expected);
+        styleq(styles.filter((style) => style !== i));
+      }
+      // Inline styles must not affect the cached compiled styles
+      expect(styleq([a, b])[0]).toBe('x-a y-b z-b');
+      expect(styleq([b, a])[0]).toBe('z-b x-a y-a');
+    });
+
+    test('only properties with the same name are deduped', () => {
+      // Compilers are responsible for expanding shortform properties
+      const longform = { $$css: true, marginTop: 'marginTop-c' };
+      expect(styleq({ margin: 5 }, longform)).toEqual([
+        'marginTop-c',
+        { margin: 5 },
+        ''
+      ]);
+    });
+
+    test('"null" removes earlier styles and "undefined" is ignored', () => {
+      for (let n = 0; n < 5; n++) {
+        expect(styleq(a, { x: null })).toEqual(['y-a', null, 'a']);
+        expect(styleq(a, { x: undefined })).toEqual(['x-a y-a', null, 'a']);
+        expect(styleq({ x: 1 }, { $$css: true, x: null })).toEqual([
+          '',
+          null,
+          ''
+        ]);
+      }
+    });
+
+    test('inline styles without effect do not change cached results', () => {
+      for (let n = 0; n < 5; n++) {
+        expect(styleq([a, { y: 'y-i' }, {}, b])).toEqual([
+          'x-a y-b z-b',
+          null,
+          'a; b'
+        ]);
+      }
+    });
+
+    test('invalid values are reported every time', () => {
+      const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const invalid = { $$css: true, x: 'x', y: 1 };
+      for (let n = 0; n < 200; n++) {
+        expect(styleq(invalid, { z: 1 })).toEqual(['x', { z: 1 }, '']);
+      }
+      expect(error).toHaveBeenCalledTimes(200);
+      error.mockRestore();
+    });
+  });
+
+  // Counts how often the value of a style's property is read
+  const createCountedStyle = () => {
+    const counted = {
+      reads: 0,
+      style: {
+        $$css: true,
+        get counted() {
+          counted.reads++;
+          return 'counted';
+        }
+      }
+    };
+    return counted;
+  };
+
+  test('does not read cached styles again', () => {
+    const a = createCountedStyle();
+    const b = createCountedStyle();
+    const c = { $$css: true, c: 'c' };
+    styleq(a.style, b.style, c);
+    styleq(a.style, b.style, c);
+    a.reads = b.reads = 0;
+    expect(styleq(a.style, b.style, c)[0]).toBe('counted c');
+    expect(styleq([a.style, [b.style], c])[0]).toBe('counted c');
+    expect([a.reads, b.reads]).toEqual([0, 0]);
+  });
+
+  test('caches several styles before the same style', () => {
+    const last = { $$css: 'last', a: 'a-last', b: 'b-last' };
+    const others = ['x', 'y', 'z'].map((name) => ({
+      $$css: name,
+      a: `a-${name}`,
+      c: `c-${name}`
+    }));
+    for (let n = 0; n < 5; n++) {
+      others.forEach((other) => {
+        const result = styleq(other, last);
+        expect(result).toEqual(styleqNoCache(other, last));
+        expect(result[0]).toBe(`c-${other.$$css} a-last b-last`);
+      });
+    }
+  });
+
+  test('supports merges that start during another merge', () => {
+    const nested = {
+      $$css: true,
+      y: 'y-nested',
+      get x() {
+        styleqNoCache({ $$css: true, x: 'n', q: 'q' }, { $$css: true, y: 'm' });
+        return 'x-nested';
+      }
+    };
+    const first = { $$css: true, q: 'q-first', x: 'x-first', y: 'y-first' };
+    [styleq, styleqNoCache].forEach((fn) => {
+      expect(fn([first, nested, { z: 1 }])[0]).toBe(
+        'q-first y-nested x-nested'
+      );
+    });
+  });
+
+  test('recovers from an error during a merge', () => {
+    let fail = true;
+    const style = {
+      $$css: true,
+      a: 'a',
+      get b() {
+        if (fail) {
+          throw new Error('fail');
+        }
+        return 'b';
+      }
+    };
+    expect(() => styleq(style, { c: 1 })).toThrow('fail');
+    fail = false;
+    expect(styleq(style, { c: 1 })).toEqual(['a b', { c: 1 }, '']);
+  });
+
+  test('dedupes any number of generated property names', () => {
+    for (let n = 0; n < 5000; n++) {
+      const prop = `--generated-${n}`;
+      expect(
+        styleqNoCache({ $$css: true, [prop]: 'a', b: 'b' }, { [prop]: n })
+      ).toEqual(['b', { [prop]: n }, '']);
+    }
+  });
+
+  test('does not retain styles', async () => {
+    v8.setFlagsFromString('--expose_gc');
+    const gc = vm.runInNewContext('gc');
+    const last = { $$css: true, a: 'a' };
+    const refs = [];
+    const mergeTemporaryStyles = () => {
+      for (let n = 0; n < 20; n++) {
+        const temporary = { $$css: true, b: `b${n}` };
+        styleq(temporary, last);
+        styleq(temporary, last);
+        styleq(last, temporary);
+        styleq(temporary, last, { c: 1 });
+        refs.push(new WeakRef(temporary));
+      }
+    };
+    mergeTemporaryStyles();
+    // WeakRef targets are kept until the current job ends
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    gc();
+    expect(refs.filter((ref) => ref.deref() !== undefined).length).toBe(0);
+    // Keep the last style, which the results are cached on, until now
+    expect(styleq(last)[0]).toBe('a');
   });
 
   test('disableMix dedupes inline styles', () => {
