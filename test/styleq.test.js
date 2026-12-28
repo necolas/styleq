@@ -195,6 +195,14 @@ describe('styleq()', () => {
     expect(inlineStyle2).toEqual(null);
   });
 
+  test('dedupes inline styles named like object methods', () => {
+    const [, inlineStyle] = styleq([{ a: 'a', toString: 'b' }, { a: 'aa' }]);
+    expect(Object.entries(inlineStyle)).toEqual([
+      ['toString', 'b'],
+      ['a', 'aa']
+    ]);
+  });
+
   test('preserves order of stringified inline style', () => {
     const [, inlineStyle] = styleq([{ font: 'inherit', fontSize: 12 }]);
     const str = stringifyInlineStyle(inlineStyle);
@@ -337,6 +345,42 @@ describe('styleq()', () => {
     expect([a.reads, b.reads]).toEqual([0, 0]);
   });
 
+  test('does not read cached styles again next to inline styles', () => {
+    const a = createCountedStyle();
+    const b = createCountedStyle();
+    styleq([a.style, b.style], { x: 0, y: 0 });
+    styleq(a.style, { x: 0 }, b.style);
+    a.reads = b.reads = 0;
+    // The values of inline styles can be different every time
+    for (let n = 1; n < 5; n++) {
+      const inline = { x: n, y: `${n}` };
+      expect(styleq([a.style, b.style], inline)).toEqual([
+        'counted',
+        inline,
+        ''
+      ]);
+      expect(styleq(a.style, { x: n }, b.style)).toEqual([
+        'counted',
+        { x: n },
+        ''
+      ]);
+    }
+    expect([a.reads, b.reads]).toEqual([0, 0]);
+  });
+
+  test('caches results for each set of inline properties', () => {
+    const style = { $$css: true, a: 'a', b: 'b', c: 'c' };
+    for (let n = 0; n < 3; n++) {
+      expect(styleq(style, { a: 1 })[0]).toBe('b c');
+      expect(styleq(style, { b: 1 })[0]).toBe('a c');
+      expect(styleq(style, { a: 1, b: 1 })[0]).toBe('c');
+      expect(styleq(style, { b: 1, a: 1 })[0]).toBe('c');
+      expect(styleq(style, { a: 1 }, { b: null })[0]).toBe('c');
+      expect(styleq(style, { a: undefined })[0]).toBe('a b c');
+      expect(styleq(style)[0]).toBe('a b c');
+    }
+  });
+
   test('caches several styles before the same style', () => {
     const last = { $$css: 'last', a: 'a-last', b: 'b-last' };
     const others = ['x', 'y', 'z'].map((name) => ({
@@ -385,6 +429,18 @@ describe('styleq()', () => {
     expect(() => styleq(style, { c: 1 })).toThrow('fail');
     fail = false;
     expect(styleq(style, { c: 1 })).toEqual(['a b', { c: 1 }, '']);
+  });
+
+  test('supports any number of inline property names', () => {
+    const style = { $$css: true, a: 'a', b: 'b' };
+    for (let n = 0; n < 25000; n++) {
+      const inline = { [`--generated-${n}`]: n, b: n };
+      const [className, inlineStyle] = styleq(style, inline);
+      if (className !== 'a' || inlineStyle.b !== n) {
+        throw new Error(`Unexpected result: ${className}`);
+      }
+    }
+    expect(styleq(style, { a: 1 })).toEqual(['b', { a: 1 }, '']);
   });
 
   test('dedupes any number of generated property names', () => {
