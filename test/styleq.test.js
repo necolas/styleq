@@ -496,6 +496,28 @@ describe('styleq()', () => {
     expect(str2).toMatchInlineSnapshot(`"font:inherit;fontSize:12;"`);
   });
 
+  test('disableMix caches compiled styles whatever the inline styles', () => {
+    const a = createCountedStyle();
+    const b = { $$css: true, b: 'b' };
+    styleqNoMix(a.style, b);
+    a.reads = 0;
+    for (let n = 0; n < 5; n++) {
+      const inline = { counted: n, [`p${n}`]: n };
+      expect(styleqNoMix(a.style, b, inline)).toEqual([
+        'counted b',
+        inline,
+        ''
+      ]);
+      expect(styleqNoMix({ z: 1, x: 0 }, [a.style, { x: n }], b)).toEqual([
+        'counted b',
+        { z: 1, x: n },
+        ''
+      ]);
+      expect(styleqNoMix(inline)).toEqual(['', inline, '']);
+    }
+    expect(a.reads).toBe(0);
+  });
+
   test('disableMix does not dedupe class names and inline styles', () => {
     const a = { $$css: true, a: 'a', ':focus$a': 'focus$a' };
     const b = { $$css: true, b: 'b' };
