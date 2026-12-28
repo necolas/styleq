@@ -10,28 +10,32 @@
 'use strict';
 
 import type {
+  EitherStyle,
   IStyleq,
   Styleq,
   StyleqOptions,
-  CompiledStyle,
   InlineStyle,
   Styles
 } from '../styleq.js.flow';
 
-type Cache = WeakMap<
-  CompiledStyle,
-  [
-    // className
-    string,
-    // style
-    $ReadOnlyArray<string>,
-    // debug string
-    string,
-    Cache
-  ]
->;
+// The result of merging a compiled style with the sequence of styles after it.
+// Styles are only ever held weakly, as keys of `next`.
+type CacheNode = {
+  +className: string,
+  +debugString: string,
+  // The properties that the style added to the sequence
+  +props: $ReadOnlyArray<string>,
+  // Results for each style that has preceded this sequence
+  next: WeakMap<EitherStyle, CacheNode> | null
+};
 
-const cache: Cache = new WeakMap();
+const root: CacheNode = {
+  className: '',
+  debugString: '',
+  props: [],
+  next: new WeakMap()
+};
+
 const compiledKey: '$$css' = '$$css';
 
 function createStyleq(options?: StyleqOptions): Styleq {
@@ -53,8 +57,8 @@ function createStyleq(options?: StyleqOptions): Styleq {
     let inlineStyle: null | InlineStyle = null;
     // The debug string to build up
     let debugString = '';
-    // The current position in the cache graph
-    let nextCache = disableCache ? null : cache;
+    // The current position in the cache, or null once results can't be reused
+    let node = disableCache ? null : root;
 
     // This way of creating an array from arguments is fastest
     const styles: Array<Styles> = new Array(arguments.length);
@@ -86,16 +90,15 @@ function createStyleq(options?: StyleqOptions): Styleq {
         let classNameChunk = '';
 
         // Check the cache to see if we've already done this work
-        if (nextCache != null && nextCache.has(style)) {
+        const nextNode =
+          node !== null && node.next !== null ? node.next.get(style) : null;
+        if (nextNode != null) {
           // Cache: read
-          const cacheEntry = nextCache.get(style);
-          if (cacheEntry != null) {
-            classNameChunk = cacheEntry[0];
-            debugString = cacheEntry[2];
-            // $FlowIgnore
-            definedProperties.push.apply(definedProperties, cacheEntry[1]);
-            nextCache = cacheEntry[3];
-          }
+          classNameChunk = nextNode.className;
+          debugString = nextNode.debugString;
+          // $FlowIgnore
+          definedProperties.push.apply(definedProperties, nextNode.props);
+          node = nextNode;
         }
         // Update the chunks with data from this object
         else {
@@ -120,7 +123,7 @@ function createStyleq(options?: StyleqOptions): Styleq {
               // Only add to chunks if this property hasn't already been seen
               if (!definedProperties.includes(prop)) {
                 definedProperties.push(prop);
-                if (nextCache != null) {
+                if (node !== null) {
                   definedPropertiesChunk.push(prop);
                 }
                 if (typeof value === 'string') {
@@ -138,16 +141,20 @@ function createStyleq(options?: StyleqOptions): Styleq {
             }
           }
           // Cache: write
-          if (nextCache != null) {
-            // Create the next WeakMap for this sequence of styles
-            const weakMap: Cache = new WeakMap();
-            nextCache.set(style, [
-              classNameChunk,
-              definedPropertiesChunk,
+          if (node !== null) {
+            const newNode: CacheNode = {
+              className: classNameChunk,
               debugString,
-              weakMap
-            ]);
-            nextCache = weakMap;
+              // Copied to release the extra capacity of a growing array
+              props: definedPropertiesChunk.slice(),
+              next: null
+            };
+            // Created once there is a style before the sequence
+            if (node.next === null) {
+              node.next = new WeakMap();
+            }
+            node.next.set(style, newNode);
+            node = newNode;
           }
         }
 
@@ -189,7 +196,7 @@ function createStyleq(options?: StyleqOptions): Styleq {
                 }
                 definedProperties.push(prop);
                 // Cache is unnecessary overhead if results can't be reused.
-                nextCache = null;
+                node = null;
               }
             }
           }
