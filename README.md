@@ -6,7 +6,7 @@
 * Built-in memoization for updates.
 * Merges static and dynamic styles.
 * Supports various CSS compiler designs.
-* 0.7 KB gzipped runtime.
+* 0.8 KB gzipped runtime.
 
 ## Use
 
