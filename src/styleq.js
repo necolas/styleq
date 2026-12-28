@@ -67,11 +67,48 @@ function isDefined(node: CacheNode, prop: string): boolean {
   return false;
 }
 
+// The inline styles that were skipped by the last call to `find`
+let skippedStyle: InlineStyle | null = null;
+
+// Finds the result of compiled styles if the sequence is cached. Inline styles
+// can be skipped if they don't affect the result.
+function find(
+  styles: $FlowFixMe,
+  from: CacheNode,
+  skipInline: boolean
+): CacheNode | void {
+  let node: CacheNode | void = from;
+  for (let i = styles.length - 1; node !== undefined && i >= 0; i--) {
+    const style = styles[i];
+    if (Array.isArray(style)) {
+      node = find(style, node, skipInline);
+    } else if (style != null && style !== false) {
+      const next: CacheNode | void =
+        node.compiled !== null ? node.compiled.get(style) : undefined;
+      if (next !== undefined) {
+        node = next;
+      } else if (skipInline && style.$$css == null) {
+        skippedStyle = Object.assign({} as $FlowFixMe, style, skippedStyle);
+      } else {
+        return undefined;
+      }
+    }
+  }
+  return node;
+}
+
 function createStyleq(options?: StyleqOptions): Styleq {
   const { disableCache, disableMix, transform } = options || {};
   const isCached = disableCache !== true;
 
   return function styleq(...styles: Array<Styles>): StyleqResult {
+    if (isCached && transform == null) {
+      skippedStyle = null;
+      const found = find(styles, root, disableMix === true);
+      if (found !== undefined) {
+        return [found.className, skippedStyle, found.debugString];
+      }
+    }
     // The result of the styles processed so far
     // Not created by `createNode`, as engines can allocate all of the objects from
     // one place as long-lived when the cached ones are. That's slow for this one.
