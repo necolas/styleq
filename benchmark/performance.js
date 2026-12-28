@@ -229,6 +229,30 @@ const complexNestedStyleFixture = [
   ]
 ];
 
+const mixedStyleFixture = {
+  $$css: true,
+  backgroundColor: 'backgroundColor-m',
+  color: 'color-m',
+  display: 'display-m',
+  fontSize: 'fontSize-m',
+  lineHeight: 'lineHeight-m',
+  marginTop: 'marginTop-m',
+  paddingTop: 'paddingTop-m',
+  zIndex: 'zIndex-m'
+};
+
+// Defines the same properties as mixedStyleFixture
+const inlineStyleFixture = {
+  backgroundColor: 'red',
+  color: 'white',
+  display: 'flex',
+  fontSize: '16px',
+  lineHeight: '1.5',
+  marginTop: '0',
+  paddingTop: '0',
+  zIndex: '1'
+};
+
 /**
  * Performance tests
  */
@@ -379,6 +403,42 @@ test('merged inline style (mix disabled)', () => {
       zIndex: '0'
     }
   );
+});
+
+// COMPILED STYLES MIXED WITH INLINE STYLES
+
+test('small mix', () => {
+  styleq(basicStyleFixture1, { width: '10px' });
+});
+
+test('medium mix', () => {
+  styleq(mixedStyleFixture, { width: '10px' });
+});
+
+test('medium mix (inline style first)', () => {
+  styleq({ width: '10px' }, mixedStyleFixture);
+});
+
+test('medium mix (some properties overridden)', () => {
+  styleq(mixedStyleFixture, { color: 'white', zIndex: '1' });
+});
+
+test('medium mix (all properties overridden)', () => {
+  styleq(mixedStyleFixture, inlineStyleFixture);
+});
+
+test('large mix', () => {
+  styleq([complexNestedStyleFixture, { width: '10px' }]);
+});
+
+// COMPILED STYLES AND INLINE STYLES MERGED SEPARATELY
+
+test('medium mix (mix disabled)', () => {
+  styleqNoMix(mixedStyleFixture, { width: '10px' });
+});
+
+test('large mix (mix disabled)', () => {
+  styleqNoMix([complexNestedStyleFixture, { width: '10px' }]);
 });
 
 suite.run();
