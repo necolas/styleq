@@ -19,60 +19,73 @@ import type {
   Styles
 } from '../styleq.js.flow';
 
-// The result of merging a sequence of compiled styles, from last to first.
-// Styles are only ever held weakly, as keys of `next`.
+// The result of merging a sequence of styles, from last to first. The next
+// compiled style, or the name of the next inline property, leads to the next
+// result. The values of inline styles have no effect on class names, so they
+// aren't part of the sequence.
 type CacheNode = {
-  +className: string,
-  +debugString: string,
-  // The properties that the first style of the sequence added to `parent`
-  +props: $ReadOnlyArray<string>,
+  className: string,
+  debugString: string,
+  // The properties that this step added to those of `parent`
+  props: Array<string>,
   +parent: CacheNode | null,
-  // Results for each style that has preceded this sequence
-  next: WeakMap<EitherStyle, CacheNode> | null
+  compiled: WeakMap<EitherStyle, CacheNode> | null,
+  inline: Map<string, CacheNode> | null
 };
 
-const root: CacheNode = {
-  className: '',
-  debugString: '',
-  props: [],
-  parent: null,
-  next: new WeakMap()
-};
+function createNode(parent: CacheNode | null): CacheNode {
+  return {
+    className: parent !== null ? parent.className : '',
+    debugString: parent !== null ? parent.debugString : '',
+    props: [],
+    parent,
+    compiled: null,
+    inline: null
+  };
+}
 
-// Returns true the first time that a merge defines the property. Properties are
-// defined by the cached sequence, or else recorded in `definedProperties`.
-function define(
-  prop: string,
-  cached: CacheNode | null,
-  definedProperties: Array<string>
-): boolean {
-  for (let node = cached; node !== null; node = node.parent) {
-    if (node.props.includes(prop)) {
-      return false;
+const hasOwn = (Object.prototype as $FlowFixMe).hasOwnProperty;
+
+let root = createNode(null);
+// Start again when this many inline properties are cached, so that generated
+// names do not add up.
+const maxInlineNodes = 10000;
+let inlineNodes = 0;
+
+// Whether the property is defined by any of the styles that led to the node
+function isDefined(node: CacheNode, prop: string): boolean {
+  let current: CacheNode | null = node;
+  while (current !== null) {
+    const props = current.props;
+    for (let i = 0; i < props.length; i++) {
+      if (props[i] === prop) {
+        return true;
+      }
     }
+    current = current.parent;
   }
-  if (definedProperties.includes(prop)) {
-    return false;
-  }
-  definedProperties.push(prop);
-  return true;
+  return false;
 }
 
 function createStyleq(options?: StyleqOptions): Styleq {
   const { disableCache, disableMix, transform } = options || {};
+  const isCached = disableCache !== true;
 
   return function styleq(...styles: Array<Styles>): StyleqResult {
-    // The className and inline style to build up
-    let className = '';
+    // The result of the styles processed so far
+    // Not created by `createNode`, as engines can allocate all of the objects from
+    // one place as long-lived when the cached ones are. That's slow for this one.
+    let node: CacheNode = isCached
+      ? root
+      : {
+          className: '',
+          debugString: '',
+          props: [],
+          parent: null,
+          compiled: null,
+          inline: null
+        };
     let inlineStyle: null | InlineStyle = null;
-    // The debug string to build up
-    let debugString = '';
-    // The cached sequence of styles that this merge starts with
-    let cached: CacheNode | null = null;
-    // The current position in the cache, or null once results can't be reused
-    let node = disableCache === true ? null : root;
-    // The properties defined by styles that aren't in the cached sequence
-    const definedProperties: Array<string> = [];
 
     // Iterate over styles from last to first
     while (styles.length > 0) {
@@ -97,19 +110,19 @@ function createStyleq(options?: StyleqOptions): Styleq {
       // ----- STATIC: Process compiled style object -----
       if (compiledKeyValue != null) {
         // Check the cache to see if we've already done this work
-        const nextNode =
-          node !== null && node.next !== null ? node.next.get(style) : null;
-        if (nextNode != null) {
-          cached = node = nextNode;
-          className = nextNode.className;
-          debugString = nextNode.debugString;
+        const cached =
+          node.compiled !== null ? node.compiled.get(style) : undefined;
+        if (cached !== undefined) {
+          node = cached;
           continue;
         }
 
+        const nextNode = isCached ? createNode(node) : node;
         // The class names defined by this object
         let classNameChunk = '';
         // The properties defined by this object
-        const props: Array<string> | null = node !== null ? [] : null;
+        const props: Array<string> = isCached ? [] : node.props;
+        let isValid = true;
 
         for (const prop in style) {
           if (prop === '$$css') {
@@ -120,10 +133,8 @@ function createStyleq(options?: StyleqOptions): Styleq {
           // { 'debug.string': 'debug.string', opacity: 's-jskmnoqp' }
           if (typeof value === 'string' || value === null) {
             // Only add to chunks if this property hasn't already been seen
-            if (define(prop, cached, definedProperties)) {
-              if (props !== null) {
-                props.push(prop);
-              }
+            if (!isDefined(node, prop)) {
+              props.push(prop);
               if (value !== null) {
                 classNameChunk += classNameChunk ? ' ' + value : value;
               }
@@ -131,6 +142,7 @@ function createStyleq(options?: StyleqOptions): Styleq {
           }
           // If we encounter a value that isn't a string or `null`
           else {
+            isValid = false;
             console.error(
               `styleq: ${prop} typeof ${String(
                 value
@@ -143,59 +155,82 @@ function createStyleq(options?: StyleqOptions): Styleq {
         // object. Order of chunks matches passed order of styles from first to
         // last (which we iterate over in reverse).
         if (classNameChunk) {
-          className = className
-            ? classNameChunk + ' ' + className
+          nextNode.className = node.className
+            ? classNameChunk + ' ' + node.className
             : classNameChunk;
         }
         if (compiledKeyValue !== true) {
-          debugString = debugString
-            ? compiledKeyValue + '; ' + debugString
+          nextNode.debugString = node.debugString
+            ? compiledKeyValue + '; ' + node.debugString
             : compiledKeyValue;
         }
-
-        // Cache: write
-        if (node !== null && props !== null) {
-          cached = {
-            className,
-            debugString,
-            // Copied to release the extra capacity of a growing array
-            props: props.slice(),
-            parent: cached,
-            next: null
-          };
-          if (node.next === null) {
-            node.next = new WeakMap();
+        if (isCached) {
+          // Copied to release the extra capacity of a growing array
+          nextNode.props = props.slice();
+          // Invalid values are reported every time when mixed with inline styles
+          if (isValid || inlineStyle === null || disableMix === true) {
+            node.compiled = node.compiled || new WeakMap();
+            node.compiled.set(style, nextNode);
           }
-          node.next.set(style, cached);
-          node = cached;
         }
+        node = nextNode;
       }
 
       // ----- DYNAMIC: Process inline style object -----
       else if (disableMix === true) {
         inlineStyle = Object.assign({} as $FlowFixMe, style, inlineStyle);
       } else {
+        // There is nothing to record if there are no more styles
+        const isLast = styles.length === 0;
         let subStyle: null | { ...InlineStyle } = null;
         for (const prop in style) {
           const value = style[prop];
-          if (value !== undefined && define(prop, cached, definedProperties)) {
-            // Cache is unnecessary overhead if results can't be reused.
-            node = null;
-            if (value !== null) {
-              if (subStyle === null) {
-                subStyle = {};
-              }
-              (subStyle as { ...InlineStyle })[prop] = value;
+          if (value === undefined) {
+            continue;
+          }
+          let nextNode =
+            isLast || node.inline === null ? undefined : node.inline.get(prop);
+          if (nextNode === undefined) {
+            // An overridden property is found faster in the inline style
+            if (
+              (inlineStyle !== null && hasOwn.call(inlineStyle, prop)) ||
+              isDefined(node, prop)
+            ) {
+              continue;
             }
+            if (!isLast) {
+              nextNode = isCached ? createNode(node) : node;
+              nextNode.props.push(prop);
+              if (isCached) {
+                node.inline = node.inline || new Map();
+                node.inline.set(prop, nextNode);
+                if (++inlineNodes > maxInlineNodes) {
+                  inlineNodes = 0;
+                  root = createNode(null);
+                }
+              }
+              node = nextNode;
+            }
+          } else {
+            node = nextNode;
+          }
+          if (value !== null) {
+            if (subStyle === null) {
+              subStyle = {};
+            }
+            (subStyle as { ...InlineStyle })[prop] = value;
           }
         }
         if (subStyle !== null) {
-          inlineStyle = Object.assign(subStyle, inlineStyle);
+          inlineStyle =
+            inlineStyle === null
+              ? subStyle
+              : Object.assign(subStyle, inlineStyle);
         }
       }
     }
 
-    return [className, inlineStyle, debugString];
+    return [node.className, inlineStyle, node.debugString];
   };
 }
 

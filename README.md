@@ -6,7 +6,7 @@
 * Built-in memoization for updates.
 * Merges static and dynamic styles.
 * Supports various CSS compiler designs.
-* 0.8 KB gzipped runtime.
+* 1.0 KB gzipped runtime.
 
 ## Use
 
@@ -95,7 +95,7 @@ const styleqNoCache = styleq.factory({ disableCache: true });
 
 #### `disableMix`
 
-**Inline styles are merged together with static styles by default**, but can be merged independently if preferred. Both static and inline styles can be passed to `styleq` for merging. By default, the properties defined by static and inline styles are merged together. The performance of this option is still excellent, but merging with inline styles often means memoization cannot be used as effectively. In certain circumstances, this merging strategy can result in better performance, as the deduplication of styles can reduce the number of CSS rules applied to the element (which improves browser layout times).
+**Inline styles are merged together with static styles by default**, but can be merged independently if preferred. Both static and inline styles can be passed to `styleq` for merging. By default, the properties defined by static and inline styles are merged together. Results are memoized for the compiled styles and the names of the inline properties that are merged together, so changing the values of inline styles is fast. In certain circumstances, this merging strategy can result in better performance, as the deduplication of styles can reduce the number of CSS rules applied to the element (which improves browser layout times).
 
 If mixing is diabled, the static and inline styles will be treated as values for different attributes: either `className` OR `style` respectively. If an inline style sets a property that is later set by a static style, *both* the static class name and dynamic style property will be set. In practice this means that inline style declarations override those of static styles, whatever their position in the styles array passed to `styleq`. Therefore, memoization of class name merges is not changed by inline styles, and so provides the best general performance.
 
