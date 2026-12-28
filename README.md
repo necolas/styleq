@@ -36,7 +36,7 @@ The `styleq` function efficiently merges deeply nested arrays of both extracted 
 
 * Compiled styles must set the `$$css` property to `true` for production. And may be a string for development.
 * Any style object without the `$$css` property is treated as an **inline style**.
-* Compiled styles must be static for best performance.
+* Compiled styles must be static for best performance. Create each object once and reuse it, as results are memoized for the object and not its contents. See [Supporting dynamic styles](#supporting-dynamic-styles).
 * Compiled style object keys do not need to match CSS property names; any string is allowed.
 * Compiled style object values must be an **HTML class string**.
 
@@ -149,6 +149,7 @@ Examples of how various compiler features and designs can supported with styleQ 
 * [Supporting arbitrary selectors](#supporting-arbitrary-selectors)
 * [Supporting high-performance layouts](#supporting-high-performance-layouts)
 * [Supporting high-performance inline styles](#supporting-high-performance-inline-styles)
+* [Supporting dynamic styles](#supporting-dynamic-styles)
 * [Supporting themes](#supporting-themes)
 * [Polyfilling logical properties and values](#polyfilling-logical-properties-and-values)
 * [Implementing utility styles](#implementing-utility-styles)
@@ -328,8 +329,7 @@ function Fade(props) {
   const [ className, style ] = customStyleq(
     // The dynamic value is set to the custom property.
     // With static/dynamic mixing disabled, the position of the inline style
-    // is irrelevant. However, with mixing enabled, the best performance is
-    // achieved by placing inline styles earlier in the queue.
+    // is irrelevant.
     { '--opacity-xyz': props.opacity },
     compiledStyle,
     props.css
@@ -345,6 +345,43 @@ function Fade(props) {
 }
 ```
 
+### Supporting dynamic styles
+
+A compiler may let developers define styles as functions. The values can be set by inline styles, as above, but whether each property is set is only known when the function is called. Avoid creating the compiled style inside the function. A new object is never found in the cache, even if its contents are the same as before.
+
+Instead, generate two static objects for each dynamic property, one for when it's set and one for when it isn't, and select between them at runtime. This needs two objects per property, rather than one for every combination of properties.
+
+Input:
+
+```js
+import * as compiler from 'compiler';
+
+const styles = compiler.create({
+  size: (width, height) => ({ width, height })
+});
+```
+
+Output:
+
+```js
+insertOrExtract('.width-var-xyz { width:var(--width-xyz); }');
+insertOrExtract('.height-var-xyz { height:var(--height-xyz); }');
+
+// Created once. A null value removes the class name of an earlier style.
+const widthOn = { $$css: true, width: 'width-var-xyz' };
+const widthOff = { $$css: true, width: null };
+const heightOn = { $$css: true, height: 'height-var-xyz' };
+const heightOff = { $$css: true, height: null };
+
+const styles = {
+  size: (width, height) => [
+    width != null ? widthOn : widthOff,
+    height != null ? heightOn : heightOff,
+    // Inline styles can be created on every call
+    { '--width-xyz': width, '--height-xyz': height }
+  ]
+};
+```
 
 ### Supporting themes
 
