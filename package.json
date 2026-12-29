@@ -19,7 +19,7 @@
     "benchmark:perf": "npm run build && node benchmark/performance.js",
     "benchmark:size": "npm run build && node benchmark/size.js",
     "build": "babel src --out-dir dist --config-file ./configs/.babelrc",
-    "flow": "flow --flowconfig-name ./configs/.flowconfig",
+    "flow": "flow --max-warnings 0 --flowconfig-name ./configs/.flowconfig",
     "jest": "jest ./test",
     "lint": "npm run lint:report -- --fix",
     "lint:report": "eslint src/**/*.js --config ./configs/.eslintrc",

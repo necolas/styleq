@@ -38,7 +38,7 @@ The `styleq` function efficiently merges deeply nested arrays of both extracted 
 * Any style object without the `$$css` property is treated as an **inline style**.
 * Compiled styles must be static for best performance. Create each object once and reuse it, as results are memoized for the object and not its contents. See [Supporting dynamic styles](#supporting-dynamic-styles).
 * Compiled style object keys do not need to match CSS property names; any string is allowed.
-* Compiled style object values must be an **HTML class string**.
+* Compiled style object values must be an **HTML class string**, or `null` to remove the class name of an earlier style.
 
 ```js
 /* Generated output */
@@ -80,7 +80,8 @@ type Options = {
   disableCache: boolean = false;
   // control className/style merge strategy
   disableMix: boolean = false;
-  // transform individual styles at runtime before merging
+  // transform individual styles at runtime before merging.
+  // The type of `style` sets which styles can be passed to the merging function.
   transform: ?(style) => compiledStyle;
 }
 ```

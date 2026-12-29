@@ -8,33 +8,39 @@
  */
 
 export type CompiledStyle = Readonly<{
-  $$css: true | string,
-  [key: string]: string,
+  // `false` isn't valid, but Flow can infer `boolean` for `{ $$css: true }`
+  $$css: boolean | string,
+  // `null` removes the class name of an earlier style
+  [key: string]: string | null,
 }>;
 
 export type InlineStyle = Readonly<{
   $$css?: empty,
-  [key: string]: number | string,
+  // `null` removes the value of an earlier style, and `undefined` is ignored
+  [key: string]: number | string | null | void,
 }>;
 
 export type EitherStyle = CompiledStyle | InlineStyle;
 
 export type StylesArray<T> = T | ReadonlyArray<StylesArray<T>>;
-export type Styles = StylesArray<EitherStyle | false | void>;
-export type Style<T = EitherStyle> = StylesArray<false | ?T>;
+export type Style<T = EitherStyle> = StylesArray<T | false | null | void>;
+export type Styles = Style<>;
 
-export type StyleqOptions = {
+// `transform` can accept other types of style, if it returns one of the above
+export type StyleqOptions<T = EitherStyle> = {
   disableCache?: boolean,
   disableMix?: boolean,
-  transform?: (style: EitherStyle) => EitherStyle,
+  transform?: ?(style: T) => EitherStyle,
 };
 
 export type StyleqResult = [string, InlineStyle | null, string];
-export type Styleq = (styles: Styles) => StyleqResult;
+export type Styleq<T = EitherStyle> = (
+  ...styles: ReadonlyArray<Style<T>>
+) => StyleqResult;
 
 export type IStyleq = {
   (...styles: ReadonlyArray<Styles>): StyleqResult,
-  factory: (options?: StyleqOptions) => Styleq,
+  factory: <T = EitherStyle>(options?: StyleqOptions<T>) => Styleq<T>,
 };
 
 declare export const styleq: IStyleq;

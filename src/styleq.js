@@ -97,7 +97,7 @@ function find(
   return node;
 }
 
-function createStyleq(options?: StyleqOptions): Styleq {
+function createStyleq(options?: StyleqOptions<>): Styleq<> {
   const { disableCache, disableMix, transform } = options || {};
   const isCached = disableCache !== true;
 
@@ -272,6 +272,6 @@ function createStyleq(options?: StyleqOptions): Styleq {
 }
 
 const styleq: IStyleq = createStyleq() as $FlowFixMe;
-styleq.factory = createStyleq;
+styleq.factory = createStyleq as $FlowFixMe;
 
 export { styleq };
