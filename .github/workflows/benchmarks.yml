@@ -1,6 +1,13 @@
 name: benchmarks
 
-on: [pull_request]
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/benchmarks.yml"
+      - "benchmark/**"
+      - "configs/.babelrc"
+      - "src/**"
+      - "test/**"
 
 jobs:
   size:
