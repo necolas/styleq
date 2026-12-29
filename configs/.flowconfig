@@ -1,14 +1,13 @@
 [version]
-0.252.0
+0.354.0
 
 [ignore]
 .*/coverage/.*
 .*/dist/.*
 .*/logs/.*
 
-[options]
-casting_syntax=as
-suppress_type=$FlowFixMe
+[declarations]
+.*/node_modules/.*
 
 [strict]
 nonstrict-import

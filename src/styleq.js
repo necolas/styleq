@@ -28,7 +28,7 @@ type CacheNode = {
   debugString: string,
   // The properties that this step added to those of `parent`
   props: Array<string>,
-  +parent: CacheNode | null,
+  parent: CacheNode | null,
   compiled: WeakMap<EitherStyle, CacheNode> | null,
   inline: Map<string, CacheNode> | null
 };
@@ -73,7 +73,7 @@ let skippedStyle: InlineStyle | null = null;
 // Finds the result of compiled styles if the sequence is cached. Inline styles
 // can be skipped if they don't affect the result.
 function find(
-  styles: $FlowFixMe,
+  styles: ReadonlyArray<Styles>,
   from: CacheNode,
   skipInline: boolean
 ): CacheNode | void {
@@ -88,7 +88,7 @@ function find(
       if (next !== undefined) {
         node = next;
       } else if (skipInline && style.$$css == null) {
-        skippedStyle = Object.assign({} as $FlowFixMe, style, skippedStyle);
+        skippedStyle = (Object as $FlowFixMe).assign({}, style, skippedStyle);
       } else {
         return undefined;
       }
@@ -215,7 +215,7 @@ function createStyleq(options?: StyleqOptions): Styleq {
 
       // ----- DYNAMIC: Process inline style object -----
       else if (disableMix === true) {
-        inlineStyle = Object.assign({} as $FlowFixMe, style, inlineStyle);
+        inlineStyle = (Object as $FlowFixMe).assign({}, style, inlineStyle);
       } else {
         // There is nothing to record if there are no more styles
         const isLast = styles.length === 0;
@@ -262,7 +262,7 @@ function createStyleq(options?: StyleqOptions): Styleq {
           inlineStyle =
             inlineStyle === null
               ? subStyle
-              : Object.assign(subStyle, inlineStyle);
+              : (Object as $FlowFixMe).assign(subStyle, inlineStyle);
         }
       }
     }
