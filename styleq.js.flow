@@ -7,32 +7,32 @@
  * @flow strict
  */
 
-export type CompiledStyle = $ReadOnly<{
+export type CompiledStyle = Readonly<{
   $$css: true | string,
   [key: string]: string,
 }>;
 
-export type InlineStyle = $ReadOnly<{
+export type InlineStyle = Readonly<{
   $$css?: empty,
   [key: string]: number | string,
 }>;
 
 export type EitherStyle = CompiledStyle | InlineStyle;
 
-export type StylesArray<+T> = T | $ReadOnlyArray<StylesArray<T>>;
+export type StylesArray<T> = T | ReadonlyArray<StylesArray<T>>;
 export type Styles = StylesArray<EitherStyle | false | void>;
-export type Style<+T = EitherStyle> = StylesArray<false | ?T>;
+export type Style<T = EitherStyle> = StylesArray<false | ?T>;
 
 export type StyleqOptions = {
   disableCache?: boolean,
   disableMix?: boolean,
-  transform?: (EitherStyle) => EitherStyle,
+  transform?: (style: EitherStyle) => EitherStyle,
 };
 
 export type StyleqResult = [string, InlineStyle | null, string];
 export type Styleq = (styles: Styles) => StyleqResult;
 
 export type IStyleq = {
-  (...styles: $ReadOnlyArray<Styles>): StyleqResult,
+  (...styles: ReadonlyArray<Styles>): StyleqResult,
   factory: (options?: StyleqOptions) => Styleq,
 };
