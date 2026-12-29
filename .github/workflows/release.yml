@@ -1,0 +1,84 @@
+name: release
+
+# Releases the version in package.json. Run it from the Actions tab once the
+# commit that changes the version is on main.
+#
+# The package isn't public until a maintainer approves it on npmjs.com. There is
+# no npm token, as npm trusts this file by name. Renaming it breaks releases
+# until the trusted publisher is updated in the package's settings on npmjs.com.
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  # Runs the dev dependencies, so it has no access to npm and can't write to
+  # the repository.
+
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24.x'
+    - name: 'Check that the version is new'
+      id: version
+      run: |
+        VERSION=$(node -p "require('./package.json').version")
+        if [ -n "$(git ls-remote --tags origin "refs/tags/$VERSION")" ]; then
+          echo "::error::$VERSION is already tagged. Change the version in package.json first."
+          exit 1
+        fi
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+    - run: npm ci --ignore-scripts
+    # Also runs the tests and the build
+    - run: npm pack
+    - uses: actions/upload-artifact@v4
+      with:
+        name: package
+        path: styleq-*.tgz
+        if-no-files-found: error
+
+  # Uploads the package to npm for approval
+
+  stage:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24.x'
+        check-latest: true
+    - uses: actions/download-artifact@v4
+      with:
+        name: package
+    - run: npm stage publish "./styleq-$VERSION.tgz"
+      env:
+        VERSION: ${{ needs.build.outputs.version }}
+
+  # Tags the commit as the person who ran the workflow
+
+  tag:
+    needs: [build, stage]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        git config user.name "$GITHUB_ACTOR"
+        git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
+        git tag -a "$VERSION" -m "$VERSION"
+        git push origin "refs/tags/$VERSION"
+      env:
+        VERSION: ${{ needs.build.outputs.version }}
