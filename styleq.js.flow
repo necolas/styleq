@@ -36,3 +36,5 @@ export type IStyleq = {
   (...styles: ReadonlyArray<Styles>): StyleqResult,
   factory: (options?: StyleqOptions) => Styleq,
 };
+
+declare export const styleq: IStyleq;
