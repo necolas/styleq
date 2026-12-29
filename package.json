@@ -11,6 +11,7 @@
   "files": [
     "dist",
     "*.js",
+    "*.js.flow",
     "*.ts"
   ],
   "scripts": {
