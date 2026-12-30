@@ -50,9 +50,10 @@ describe('package', () => {
       filter: (source) => !ignored.includes(source),
       recursive: true
     });
-    const { scripts, ...packageJson } = JSON.parse(
+    const packageJson = JSON.parse(
       fs.readFileSync(path.join(root, 'package.json'))
     );
+    delete packageJson.scripts;
     fs.writeFileSync(
       path.join(copy, 'package.json'),
       JSON.stringify(packageJson)

@@ -14,7 +14,7 @@ Fork, then clone the repo:
 git clone https://github.com/your-username/styleq.git
 ```
 
-Make sure you have npm@>=7 and node@>=22.12 installed. Then install the package dependencies:
+Make sure you have npm@>=7 and node@>=22.13 installed. Then install the package dependencies:
 
 ```
 npm install
