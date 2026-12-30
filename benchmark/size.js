@@ -5,21 +5,17 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import brotliSizePkg from 'brotli-size';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import yargs from 'yargs/yargs';
-import { hideBin } from 'yargs/helpers';
+import { parseArgs } from 'util';
+import { brotliCompressSync } from 'zlib';
 import { minify_sync } from 'terser';
 
 // run.js --outfile filename.js
-const argv = yargs(hideBin(process.argv)).option('outfile', {
-  alias: 'o',
-  type: 'string',
-  description: 'Output file',
-  demandOption: false
-}).argv;
-const outfile = argv.outfile;
+const { values } = parseArgs({
+  options: { outfile: { type: 'string', short: 'o' } }
+});
+const outfile = values.outfile;
 
 const files = [fileURLToPath(new URL('../dist/styleq.js', import.meta.url))];
 
@@ -29,7 +25,7 @@ const sizes = files.map((file) => {
   const code = fs.readFileSync(file, 'utf8');
   const result = minify_sync(code, { module: true }).code;
   const minified = Buffer.byteLength(result, 'utf8');
-  const compressed = brotliSizePkg.sync(result);
+  const compressed = brotliCompressSync(result).length;
   return { file, compressed, minified };
 });
 
