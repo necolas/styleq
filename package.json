@@ -1,13 +1,13 @@
 {
   "version": "0.2.3",
   "name": "styleq",
-  "main": "styleq.js",
+  "main": "dist/cjs/styleq.js",
   "module": "styleq.mjs",
   "types": "styleq.d.ts",
   "exports": {
     ".": {
       "import": "./styleq.mjs",
-      "default": "./styleq.js"
+      "default": "./dist/cjs/styleq.js"
     },
     "./package.json": "./package.json"
   },
@@ -30,8 +30,8 @@
     "benchmark:perf": "npm run build && node benchmark/performance.js",
     "benchmark:size": "npm run build && node benchmark/size.js",
     "build": "npm run build:commonjs && npm run build:module",
-    "build:commonjs": "babel src --out-dir dist --config-file ./configs/babel.config.js",
-    "build:module": "npm run build:commonjs -- --env-name module --out-file-extension .mjs",
+    "build:commonjs": "babel src --out-dir dist/cjs --config-file ./configs/babel.config.js && cp configs/cjs/package.json styleq.d.ts styleq.js.flow dist/cjs",
+    "build:module": "babel src --out-dir dist --config-file ./configs/babel.config.js --env-name module --out-file-extension .mjs",
     "flow": "flow --max-warnings 0 --flowconfig-name ./configs/.flowconfig",
     "jest": "jest ./test",
     "lint": "npm run lint:report -- --fix",

@@ -93,9 +93,27 @@ describe('package', () => {
       `
     );
     expect(path.relative(dir, filename)).toBe(
-      path.join('node_modules', 'styleq', 'styleq.js')
+      path.join('node_modules', 'styleq', 'dist', 'cjs', 'styleq.js')
     );
     expect(results).toEqual(expectedResults);
+  });
+
+  test('require has TypeScript types', () => {
+    fs.writeFileSync(
+      path.join(dir, 'types.cts'),
+      `
+        import { styleq } from 'styleq';
+        import type { Styles } from 'styleq';
+        declare const css: Styles;
+        const className: string = styleq(css)[0];
+        // @ts-expect-error
+        styleq(1);
+      `
+    );
+    const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
+    const args = '--noEmit --strict --module node16 --target es2020 types.cts';
+    // Throws if there are type errors
+    execFileSync(process.execPath, [tsc, ...args.split(' ')], { cwd: dir });
   });
 
   test('package.json can be loaded', () => {

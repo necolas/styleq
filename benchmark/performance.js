@@ -11,7 +11,7 @@ const fs = require('fs');
 const Benchmark = require('benchmark');
 const yargs = require('yargs/yargs');
 const { hideBin } = require('yargs/helpers');
-const { styleq } = require('../dist/styleq');
+const { styleq } = require('../dist/cjs/styleq');
 
 /**
  * CLI
