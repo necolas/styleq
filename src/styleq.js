@@ -23,7 +23,7 @@ import type {
 // aren't part of the sequence.
 type CacheNode = {
   className: string,
-  debugString: string,
+  debug: string,
   // The properties that this step added to those of `parent`
   props: Array<string>,
   parent: CacheNode | null,
@@ -33,8 +33,8 @@ type CacheNode = {
 
 function createNode(parent: CacheNode | null): CacheNode {
   return {
-    className: parent !== null ? parent.className : '',
-    debugString: parent !== null ? parent.debugString : '',
+    className: parent ? parent.className : '',
+    debug: parent ? parent.debug : '',
     props: [],
     parent,
     compiled: null,
@@ -42,7 +42,7 @@ function createNode(parent: CacheNode | null): CacheNode {
   };
 }
 
-const hasOwn = (Object.prototype as $FlowFixMe).hasOwnProperty;
+const hasOwn = ({} as $FlowFixMe).hasOwnProperty;
 
 let root = createNode(null);
 // Start again when this many inline properties are cached, so that generated
@@ -71,12 +71,10 @@ function mergeInline(
   later: InlineStyle | null
 ): InlineStyle {
   const result = (Object as $FlowFixMe).assign({}, style);
-  if (later !== null) {
-    for (const prop in later) {
-      const value = later[prop];
-      if (value !== undefined) {
-        result[prop] = value;
-      }
+  for (const prop in later) {
+    const value = later[prop];
+    if (value !== undefined) {
+      result[prop] = value;
     }
   }
   return result;
@@ -121,7 +119,7 @@ function createStyleq(options?: StyleqOptions<>): Styleq<> {
       skippedStyle = null;
       const found = find(styles, root, disableMix === true);
       if (found !== undefined) {
-        return [found.className, skippedStyle, found.debugString];
+        return [found.className, skippedStyle, found.debug];
       }
     }
     // The result of the styles processed so far
@@ -131,7 +129,7 @@ function createStyleq(options?: StyleqOptions<>): Styleq<> {
       ? root
       : {
           className: '',
-          debugString: '',
+          debug: '',
           props: [],
           parent: null,
           compiled: null,
@@ -216,8 +214,8 @@ function createStyleq(options?: StyleqOptions<>): Styleq<> {
             : classNameChunk;
         }
         if (compiledKeyValue !== true) {
-          nextNode.debugString = node.debugString
-            ? compiledKeyValue + '; ' + node.debugString
+          nextNode.debug = node.debug
+            ? compiledKeyValue + '; ' + node.debug
             : compiledKeyValue;
         }
         if (isCached) {
@@ -286,7 +284,7 @@ function createStyleq(options?: StyleqOptions<>): Styleq<> {
       }
     }
 
-    return [node.className, inlineStyle, node.debugString];
+    return [node.className, inlineStyle, node.debug];
   };
 }
 
