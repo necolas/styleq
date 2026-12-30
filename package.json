@@ -37,8 +37,8 @@
     "lint": "npm run lint:report -- --fix",
     "lint:report": "eslint src/**/*.js --config ./configs/.eslintrc",
     "prepare": "npm run test && npm run build",
-    "prettier": "prettier --write \"**/*.{js,ts}\" --ignore-path ./configs/.prettierignore",
-    "prettier:report": "prettier --check \"**/*.{js,ts}\" --ignore-path ./configs/.prettierignore",
+    "prettier": "prettier --write \"**/*.{js,mjs,mts,ts}\" --ignore-path ./configs/.prettierignore",
+    "prettier:report": "prettier --check \"**/*.{js,mjs,mts,ts}\" --ignore-path ./configs/.prettierignore",
     "test": "npm run flow && npm run typescript && npm run prettier:report && npm run lint:report && npm run jest",
     "typescript": "tsc --project ./configs/tsconfig.json"
   },
