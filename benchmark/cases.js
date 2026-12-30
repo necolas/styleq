@@ -182,6 +182,9 @@ export function createCases(styleq) {
       },
       'large merge (transform)': () => {
         return styleqTransform([complexNestedStyleFixture]);
+      },
+      'small merge (empty string)': () => {
+        return styleq(basicStyleFixture1, basicStyleFixture2, '');
       }
     },
     'Compiled and inline styles': {
