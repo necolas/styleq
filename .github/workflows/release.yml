@@ -23,10 +23,10 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         persist-credentials: false
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: '24.x'
     - name: 'Check that the version is new'
@@ -41,7 +41,7 @@ jobs:
     - run: npm ci --ignore-scripts
     # Also runs the tests and the build
     - run: npm pack
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: package
         path: styleq-*.tgz
@@ -55,11 +55,11 @@ jobs:
     permissions:
       id-token: write
     steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: '24.x'
         check-latest: true
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
       with:
         name: package
     - run: npm stage publish "./styleq-$VERSION.tgz"
@@ -74,7 +74,7 @@ jobs:
     permissions:
       contents: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - run: |
         git config user.name "$GITHUB_ACTOR"
         git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
