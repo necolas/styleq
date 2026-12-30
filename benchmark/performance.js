@@ -6,95 +6,61 @@
  */
 
 import fs from 'fs';
-import Benchmark from 'benchmark';
-import yargs from 'yargs/yargs';
-import { hideBin } from 'yargs/helpers';
-import { createCases } from './cases.js';
-import { styleq } from '../dist/styleq.js';
+import { execFileSync } from 'child_process';
+import { fileURLToPath } from 'url';
+import { parseArgs } from 'util';
 
 /**
  * CLI
  */
 
-// run.js --outfile filename.js
-const argv = yargs(hideBin(process.argv)).option('outfile', {
-  alias: 'o',
-  type: 'string',
-  description: 'Output file',
-  demandOption: false
-}).argv;
-const outfile = argv.outfile;
-
-/**
- * Test helpers
- */
-
-function createSuite(name, options) {
-  const suite = new Benchmark.Suite(name);
-  const test = (...args) => suite.add(...args);
-
-  function jsonReporter(suite) {
-    const benchmarks = [];
-
-    suite.on('cycle', (event) => {
-      benchmarks.push(event.target);
-    });
-
-    suite.on('error', (event) => {
-      throw new Error(String(event.target.error));
-    });
-
-    suite.on('complete', () => {
-      const timestamp = Date.now();
-      const result = benchmarks.map((bench) => {
-        if (bench.error) {
-          return {
-            name: bench.name,
-            id: bench.id,
-            error: bench.error
-          };
-        }
-
-        return {
-          name: bench.name,
-          id: bench.id,
-          samples: bench.stats.sample.length,
-          deviation: bench.stats.rme.toFixed(2),
-          ops: bench.hz.toFixed(bench.hz < 100 ? 2 : 0),
-          timestamp
-        };
-      });
-      options.callback(result, suite.name);
-    });
+// performance.js --outfile filename.js --rounds 10
+const { values } = parseArgs({
+  options: {
+    outfile: { type: 'string', short: 'o' },
+    rounds: { type: 'string', default: '10' }
   }
-
-  jsonReporter(suite);
-  return { suite, test };
+});
+const outfile = values.outfile;
+const rounds = parseInt(values.rounds, 10);
+if (!(rounds > 0)) {
+  throw new Error('--rounds must be a positive number');
 }
 
 /**
- * Test setup
+ * Run the cases
+ *
+ * The same code can settle at a different speed each time that Node starts, so
+ * every round is a new process. The result is the median of all the rounds.
  */
 
-const aggregatedResults = {};
-const options = {
-  callback(data, suiteName) {
-    const testResults = data.reduce((acc, test) => {
-      const { name, ops } = test;
-      acc[name] = ops;
-      return acc;
-    }, {});
+const build = fileURLToPath(new URL('../dist/styleq.js', import.meta.url));
+const worker = fileURLToPath(new URL('./worker.js', import.meta.url));
 
-    aggregatedResults[suiteName] = testResults;
-  }
-};
+function runWorker(file) {
+  return JSON.parse(execFileSync(process.execPath, [worker, file]));
+}
+
+function getMedian(numbers) {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const middle = sorted.length / 2;
+  return (sorted[Math.ceil(middle) - 1] + sorted[Math.floor(middle)]) / 2;
+}
 
 console.log('Running performance benchmark, please wait...');
 
-Object.entries(createCases(styleq)).forEach(([group, cases]) => {
-  const { suite, test } = createSuite(group, options);
-  Object.entries(cases).forEach(([name, fn]) => test(name, fn));
-  suite.run();
+const samples = [];
+for (let i = 0; i < rounds; i++) {
+  samples.push(runWorker(build));
+}
+
+const aggregatedResults = {};
+Object.keys(samples[0]).forEach((group) => {
+  aggregatedResults[group] = {};
+  Object.keys(samples[0][group]).forEach((name) => {
+    const times = samples.map((sample) => sample[group][name]);
+    aggregatedResults[group][name] = Number(getMedian(times).toFixed(1));
+  });
 });
 
 /**
