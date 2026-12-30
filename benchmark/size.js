@@ -23,13 +23,13 @@ const argv = yargs(hideBin(process.argv)).option('outfile', {
 }).argv;
 const outfile = argv.outfile;
 
-const files = [path.join(__dirname, '../dist/styleq.js')];
+const files = [path.join(__dirname, '../dist/styleq.mjs')];
 
 console.log('Running benchmark-size, please wait...');
 
 const sizes = files.map((file) => {
   const code = fs.readFileSync(file, 'utf8');
-  const result = minify_sync(code).code;
+  const result = minify_sync(code, { module: true }).code;
   const minified = Buffer.byteLength(result, 'utf8');
   const compressed = brotliSizePkg.sync(result);
   return { file, compressed, minified };
