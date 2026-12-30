@@ -16,6 +16,8 @@ export default function (api) {
         {
           // Browsers that support ES modules, for both builds
           targets: { esmodules: true },
+          // `var` makes large inline styles about 5% faster in V8
+          include: ['transform-block-scoping'],
           modules: isCommonJS ? 'commonjs' : false
         }
       ],
