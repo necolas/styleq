@@ -9,22 +9,34 @@ import fs from 'fs';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { parseArgs } from 'util';
+import { compareTimes, createReport, getMedian } from './report.js';
 
 /**
  * CLI
  */
 
-// performance.js --outfile filename.js --rounds 10
+// performance.js --outfile results.json --rounds 10
+//
+// To compare the current build with another one:
+// performance.js --base path/to/styleq.js --report report.md
 const { values } = parseArgs({
   options: {
+    base: { type: 'string' },
     outfile: { type: 'string', short: 'o' },
+    report: { type: 'string' },
     rounds: { type: 'string', default: '10' }
   }
 });
-const outfile = values.outfile;
+const { base, outfile, report } = values;
 const rounds = parseInt(values.rounds, 10);
 if (!(rounds > 0)) {
   throw new Error('--rounds must be a positive number');
+}
+if (base != null && rounds < 5) {
+  throw new Error('A 99% interval needs at least 5 rounds');
+}
+if (report != null && base == null) {
+  throw new Error('--report needs a --base to compare with');
 }
 
 /**
@@ -34,32 +46,37 @@ if (!(rounds > 0)) {
  * every round is a new process. The result is the median of all the rounds.
  */
 
-const build = fileURLToPath(new URL('../dist/styleq.js', import.meta.url));
+const patch = fileURLToPath(new URL('../dist/styleq.js', import.meta.url));
 const worker = fileURLToPath(new URL('./worker.js', import.meta.url));
 
-function runWorker(file) {
+function run(file) {
   return JSON.parse(execFileSync(process.execPath, [worker, file]));
-}
-
-function getMedian(numbers) {
-  const sorted = [...numbers].sort((a, b) => a - b);
-  const middle = sorted.length / 2;
-  return (sorted[Math.ceil(middle) - 1] + sorted[Math.floor(middle)]) / 2;
 }
 
 console.log('Running performance benchmark, please wait...');
 
-const samples = [];
+const baseRounds = [];
+const patchRounds = [];
 for (let i = 0; i < rounds; i++) {
-  samples.push(runWorker(build));
+  // Alternate which build goes first, as the speed of the machine can drift
+  if (base != null && i % 2 === 0) {
+    baseRounds.push(run(base));
+  }
+  patchRounds.push(run(patch));
+  if (base != null && i % 2 === 1) {
+    baseRounds.push(run(base));
+  }
 }
 
 const aggregatedResults = {};
-Object.keys(samples[0]).forEach((group) => {
+Object.keys(patchRounds[0]).forEach((group) => {
   aggregatedResults[group] = {};
-  Object.keys(samples[0][group]).forEach((name) => {
-    const times = samples.map((sample) => sample[group][name]);
-    aggregatedResults[group][name] = Number(getMedian(times).toFixed(1));
+  Object.keys(patchRounds[0][group]).forEach((name) => {
+    const getTimes = (results) => results.map((result) => result[group][name]);
+    aggregatedResults[group][name] =
+      base != null
+        ? compareTimes(getTimes(baseRounds), getTimes(patchRounds))
+        : getMedian(getTimes(patchRounds));
   });
 });
 
@@ -86,5 +103,13 @@ if (!fs.existsSync(dirpath)) {
 const outpath = outfile || filepath;
 fs.writeFileSync(outpath, `${aggregatedResultsString}\n`);
 
-console.log(aggregatedResultsString);
+if (base != null) {
+  const markdown = createReport(aggregatedResults);
+  if (report != null) {
+    fs.writeFileSync(report, `${markdown}\n`);
+  }
+  console.log(markdown);
+} else {
+  console.log(aggregatedResultsString);
+}
 console.log('Results written to', outpath);
