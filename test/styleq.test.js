@@ -482,6 +482,28 @@ describe('styleq()', () => {
     expect(inlineStyle2).toEqual({ a: null });
   });
 
+  test('disableMix ignores "undefined" in later inline styles', () => {
+    const styleqNoMixNoCache = styleq.factory({
+      disableCache: true,
+      disableMix: true
+    });
+    const a = { $$css: true, width: 'width-a' };
+    const b = { $$css: true, color: 'color-b' };
+    [styleqNoMix, styleqNoMixNoCache].forEach((merge) => {
+      expect(merge({ x: 1 }, { x: undefined })[1]).toEqual({ x: 1 });
+      expect(merge({ x: 1 }, { x: undefined }, { x: 2 })[1]).toEqual({ x: 2 });
+      expect(merge({ x: null }, { x: undefined })[1]).toEqual({ x: null });
+      // The second merge uses the cached class names
+      for (let i = 0; i < 2; i++) {
+        expect(merge([a, { x: i }], [b, { x: undefined, y: 2 }])).toEqual([
+          'width-a color-b',
+          { x: i, y: 2 },
+          ''
+        ]);
+      }
+    });
+  });
+
   test('disableMix preserves order of stringified inline style', () => {
     const [, inlineStyle] = styleqNoMix([{ font: 'inherit', fontSize: 12 }]);
     const str = stringifyInlineStyle(inlineStyle);
@@ -493,6 +515,13 @@ describe('styleq()', () => {
     ]);
     const str2 = stringifyInlineStyle(inlineStyle2);
     expect(str2).toMatchInlineSnapshot(`"font:inherit;fontSize:12;"`);
+
+    const [, inlineStyle3] = styleqNoMix([
+      { font: 'inherit', fontSize: 12 },
+      { fontSize: undefined, font: 'serif' }
+    ]);
+    const str3 = stringifyInlineStyle(inlineStyle3);
+    expect(str3).toMatchInlineSnapshot(`"font:serif;fontSize:12;"`);
   });
 
   test('disableMix caches compiled styles whatever the inline styles', () => {
