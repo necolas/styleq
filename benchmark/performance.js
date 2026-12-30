@@ -7,8 +7,7 @@
 
 import fs from 'fs';
 import Benchmark from 'benchmark';
-import yargs from 'yargs/yargs';
-import { hideBin } from 'yargs/helpers';
+import { parseArgs } from 'util';
 import { styleq } from '../dist/styleq.js';
 
 /**
@@ -16,13 +15,10 @@ import { styleq } from '../dist/styleq.js';
  */
 
 // run.js --outfile filename.js
-const argv = yargs(hideBin(process.argv)).option('outfile', {
-  alias: 'o',
-  type: 'string',
-  description: 'Output file',
-  demandOption: false
-}).argv;
-const outfile = argv.outfile;
+const { values } = parseArgs({
+  options: { outfile: { type: 'string', short: 'o' } }
+});
+const outfile = values.outfile;
 
 /**
  * Test helpers
