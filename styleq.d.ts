@@ -27,7 +27,9 @@ export type InlineStyle = {
 export type EitherStyle = CompiledStyle | InlineStyle;
 
 export type StylesArray<T> = T | ReadonlyArray<StylesArray<T>>;
-export type Style<T = EitherStyle> = StylesArray<T | false | null | undefined>;
+export type Style<T = EitherStyle> = StylesArray<
+  T | false | '' | null | undefined
+>;
 export type Styles = Style;
 
 // `transform` can accept other types of style, if it returns one of the above

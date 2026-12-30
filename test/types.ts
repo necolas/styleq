@@ -13,6 +13,7 @@ import type { CompiledStyle, EitherStyle, Styles } from '../styleq.js';
 // @ts-expect-error
 import defaultExport from '../styleq.js';
 
+declare const name: string;
 declare const condition: boolean;
 declare const css: Styles;
 
@@ -32,13 +33,14 @@ const inline = { opacity: 1, color: 'red', margin: null, padding: undefined };
 styleq();
 styleq(compiled, debug, inline, cssProperties, css);
 styleq([compiled, [debug, [inline, cssProperties]], css], compiled);
-styleq(null, undefined, false, [null, undefined, false]);
+styleq(null, undefined, false, '', [null, undefined, false, '']);
+styleq(name && compiled);
 styleq(condition && compiled, condition ? inline : null);
 
 // @ts-expect-error
 styleq(1);
 // @ts-expect-error
-styleq('');
+styleq('a');
 // @ts-expect-error
 styleq(true);
 // @ts-expect-error

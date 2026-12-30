@@ -13,6 +13,7 @@
 import { styleq } from '../styleq.js.flow';
 import type { EitherStyle, InlineStyle, Styles } from '../styleq.js.flow';
 
+declare const name: string;
 declare const condition: boolean;
 declare const css: Styles | void;
 
@@ -25,13 +26,14 @@ const inline = { opacity: 1, color: 'red', margin: null, padding: undefined };
 styleq();
 styleq(compiled, debug, inline, css);
 styleq([compiled, [debug, [inline]], css], compiled);
-styleq(null, undefined, false, [null, undefined, false]);
+styleq(null, undefined, false, '', [null, undefined, false, '']);
+styleq(name && compiled);
 styleq(condition && compiled, condition ? inline : null);
 
 // $FlowExpectedError[incompatible-type]
 styleq(1);
 // $FlowExpectedError[incompatible-type]
-styleq('');
+styleq('a');
 // $FlowExpectedError[incompatible-type]
 styleq(true);
 // $FlowExpectedError[incompatible-type]
