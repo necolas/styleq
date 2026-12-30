@@ -14,7 +14,7 @@ Fork, then clone the repo:
 git clone https://github.com/your-username/styleq.git
 ```
 
-Make sure you have npm@>=7 and node@>=0.12.15 installed. Then install the package dependencies:
+Make sure you have npm@>=7 and node@>=22.12 installed. Then install the package dependencies:
 
 ```
 npm install
@@ -37,13 +37,13 @@ npm run flow
 To run all the unit tests:
 
 ```
-npm run tests
+npm run unit
 ```
 
 …in watch mode:
 
 ```
-npm run tests -- --watch
+npm run unit -- --watch
 ```
 
 ## Compile and build

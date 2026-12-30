@@ -12,7 +12,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 // Builds the package, installs the files that would be published, and loads
-// them in Node. Jest isn't used to load them, as it has its own module loader.
+// them in Node. Vitest isn't used to load them, as it has its own module loader.
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 let dir;
