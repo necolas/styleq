@@ -1,12 +1,13 @@
 {
   "version": "0.2.3",
   "name": "styleq",
+  "type": "module",
   "main": "dist/cjs/styleq.js",
-  "module": "styleq.mjs",
+  "module": "styleq.js",
   "types": "styleq.d.ts",
   "exports": {
     ".": {
-      "import": "./styleq.mjs",
+      "import": "./styleq.js",
       "default": "./dist/cjs/styleq.js"
     },
     "./package.json": "./package.json"
@@ -20,9 +21,6 @@
     "dist",
     "*.js",
     "*.js.flow",
-    "*.mjs",
-    "*.mjs.flow",
-    "*.mts",
     "*.ts"
   ],
   "scripts": {
@@ -30,15 +28,15 @@
     "benchmark:perf": "npm run build && node benchmark/performance.js",
     "benchmark:size": "npm run build && node benchmark/size.js",
     "build": "npm run build:commonjs && npm run build:module",
-    "build:commonjs": "babel src --out-dir dist/cjs --config-file ./configs/babel.config.js && cp configs/cjs/package.json styleq.d.ts styleq.js.flow dist/cjs",
-    "build:module": "babel src --out-dir dist --config-file ./configs/babel.config.js --env-name module --out-file-extension .mjs",
+    "build:commonjs": "babel src --out-dir dist/cjs --config-file ./configs/babel.config.js --env-name commonjs && cp configs/cjs/package.json styleq.d.ts styleq.js.flow dist/cjs",
+    "build:module": "babel src --out-dir dist --config-file ./configs/babel.config.js",
     "flow": "flow --max-warnings 0 --flowconfig-name ./configs/.flowconfig",
-    "jest": "jest ./test",
+    "jest": "node --experimental-vm-modules node_modules/jest/bin/jest.js ./test",
     "lint": "npm run lint:report -- --fix",
     "lint:report": "eslint src/**/*.js --config ./configs/.eslintrc",
     "prepare": "npm run test && npm run build",
-    "prettier": "prettier --write \"**/*.{js,mjs,mts,ts}\" --ignore-path ./configs/.prettierignore",
-    "prettier:report": "prettier --check \"**/*.{js,mjs,mts,ts}\" --ignore-path ./configs/.prettierignore",
+    "prettier": "prettier --write \"**/*.{js,ts}\" --ignore-path ./configs/.prettierignore",
+    "prettier:report": "prettier --check \"**/*.{js,ts}\" --ignore-path ./configs/.prettierignore",
     "test": "npm run flow && npm run typescript && npm run prettier:report && npm run lint:report && npm run jest",
     "typescript": "tsc --project ./configs/tsconfig.json"
   },

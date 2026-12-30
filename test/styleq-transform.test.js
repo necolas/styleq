@@ -5,9 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-'use strict';
-
-import { styleq } from '../src/styleq';
+import { styleq } from '../src/styleq.js';
 
 /**
  * This compiler example polyfills logical properties and values, generating a

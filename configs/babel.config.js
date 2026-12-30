@@ -5,11 +5,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-'use strict';
-
-module.exports = function (api) {
-  // Set by `--env-name module`
-  const isModule = api.env('module');
+export default function (api) {
+  // Set by `--env-name commonjs`
+  const isCommonJS = api.env('commonjs');
 
   return {
     assumptions: {
@@ -25,11 +23,11 @@ module.exports = function (api) {
             esmodules: false,
             ie: '11'
           },
-          modules: isModule ? false : 'commonjs'
+          modules: isCommonJS ? 'commonjs' : false
         }
       ],
       '@babel/preset-flow'
     ],
     plugins: ['babel-plugin-syntax-hermes-parser']
   };
-};
+}

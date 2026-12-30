@@ -5,4 +5,4 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-export { styleq } from './dist/styleq.mjs';
+export { styleq } from './dist/styleq.js';

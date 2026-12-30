@@ -8,8 +8,10 @@
 // Checked by TypeScript and not run. An expected error that doesn't happen is
 // reported too. Keep these tests the same as the ones in `types.js`.
 
-import { styleq } from '../styleq';
-import type { CompiledStyle, EitherStyle, Styles } from '../styleq';
+import { styleq } from '../styleq.js';
+import type { CompiledStyle, EitherStyle, Styles } from '../styleq.js';
+// @ts-expect-error
+import defaultExport from '../styleq.js';
 
 declare const condition: boolean;
 declare const css: Styles;

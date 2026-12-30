@@ -5,13 +5,11 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-'use strict';
-
-const fs = require('fs');
-const Benchmark = require('benchmark');
-const yargs = require('yargs/yargs');
-const { hideBin } = require('yargs/helpers');
-const { styleq } = require('../dist/cjs/styleq');
+import fs from 'fs';
+import Benchmark from 'benchmark';
+import yargs from 'yargs/yargs';
+import { hideBin } from 'yargs/helpers';
+import { styleq } from '../dist/styleq.js';
 
 /**
  * CLI
