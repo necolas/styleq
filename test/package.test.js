@@ -42,7 +42,8 @@ describe('package', () => {
     dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'styleq-')));
 
     // Install from a copy that has no scripts. npm runs `prepare` when it packs
-    // a directory, even with `--ignore-scripts`, and that runs these tests.
+    // a directory, even with `--ignore-scripts`, and that needs the dev
+    // dependencies, which aren't copied.
     const copy = path.join(dir, 'copy');
     const ignored = ['.git', 'node_modules'].map((x) => path.join(root, x));
     fs.cpSync(root, copy, {
