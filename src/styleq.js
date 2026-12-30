@@ -65,6 +65,23 @@ function isDefined(node: CacheNode, prop: string): boolean {
   return false;
 }
 
+// Merges an inline style with the later ones. A later `undefined` is ignored.
+function mergeInline(
+  style: InlineStyle,
+  later: InlineStyle | null
+): InlineStyle {
+  const result = (Object as $FlowFixMe).assign({}, style);
+  if (later !== null) {
+    for (const prop in later) {
+      const value = later[prop];
+      if (value !== undefined) {
+        result[prop] = value;
+      }
+    }
+  }
+  return result;
+}
+
 // The inline styles that were skipped by the last call to `find`
 let skippedStyle: InlineStyle | null = null;
 
@@ -86,7 +103,7 @@ function find(
       if (next !== undefined) {
         node = next;
       } else if (skipInline && style.$$css == null) {
-        skippedStyle = (Object as $FlowFixMe).assign({}, style, skippedStyle);
+        skippedStyle = mergeInline(style, skippedStyle);
       } else {
         return undefined;
       }
@@ -213,7 +230,7 @@ function createStyleq(options?: StyleqOptions<>): Styleq<> {
 
       // ----- DYNAMIC: Process inline style object -----
       else if (disableMix === true) {
-        inlineStyle = (Object as $FlowFixMe).assign({}, style, inlineStyle);
+        inlineStyle = mergeInline(style, inlineStyle);
       } else {
         // There is nothing to record if there are no more styles
         const isLast = styles.length === 0;
