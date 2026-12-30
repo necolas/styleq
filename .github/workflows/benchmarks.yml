@@ -69,33 +69,23 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.x'
-    - name: 'Setup temporary files'
-      run: |
-        echo "BASE_JSON=$(mktemp)" >> $GITHUB_ENV
-        echo "PATCH_JSON=$(mktemp)" >> $GITHUB_ENV
-    - name: 'Benchmark base'
+    - name: 'Build base'
       run: |
         git checkout -f ${{ github.event.pull_request.base.sha }}
         npm ci --ignore-scripts --loglevel error
         npm run build
-        if npm run benchmark:perf -- -o ${{ env.BASE_JSON }}; then
-          echo "Ran successfully on base branch"
-        else
-          echo "{}" > ${{ env.BASE_JSON }}  # Empty JSON as default
-          echo "Benchmark script not found on base branch, using default values"
-        fi
-    - name: 'Benchmark patch'
+        cp dist/styleq.js "$RUNNER_TEMP/base.mjs"
+    - name: 'Build patch'
       run: |
         git checkout -f ${{ github.event.pull_request.head.sha }}
         npm ci --ignore-scripts --loglevel error
-        npm run benchmark:perf -- -o ${{ env.PATCH_JSON }}
-        echo "Ran successfully on patch branch"
-    - name: 'Collect results'
-      id: collect
+        npm run build
+    - name: 'Compare base and patch'
+      id: compare
       run: |
-        echo "table<<EOF" >> $GITHUB_OUTPUT
-        npm run benchmark:compare -- ${{ env.BASE_JSON }} ${{ env.PATCH_JSON }} >> markdown
-        cat markdown >> $GITHUB_OUTPUT
+        node benchmark/performance.js --base "$RUNNER_TEMP/base.mjs" --report "$RUNNER_TEMP/report.md"
+        echo "report<<EOF" >> $GITHUB_OUTPUT
+        cat "$RUNNER_TEMP/report.md" >> $GITHUB_OUTPUT
         echo "EOF" >> $GITHUB_OUTPUT
     - name: 'Post comment'
       uses: edumserrano/find-create-or-update-comment@v3
@@ -106,6 +96,7 @@ jobs:
         body: |
           <!-- workflow-benchmarks-perf-data -->
           ### workflow: benchmarks/perf
-          Comparison of performance test results, measured in nanoseconds per call. Smaller is better.
-          ${{ steps.collect.outputs.table }}
+          Comparison of performance test results. Smaller is better. A case is marked as slower or faster if it changed by at least 5% and the interval excludes no change.
+
+          ${{ steps.compare.outputs.report }}
         edit-mode: replace
