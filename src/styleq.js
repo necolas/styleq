@@ -97,7 +97,7 @@ function find(
     const style = styles[i];
     if (Array.isArray(style)) {
       node = find(style, node, skipInline);
-    } else if (style != null && style !== false) {
+    } else if (style != null && style !== false && style !== '') {
       const next: CacheNode | void =
         node.compiled !== null ? node.compiled.get(style) : undefined;
       if (next !== undefined) {
@@ -143,7 +143,11 @@ function createStyleq(options?: StyleqOptions<>): Styleq<> {
     while (styles.length > 0) {
       const possibleStyle = styles.pop();
       // Skip empty items
-      if (possibleStyle == null || possibleStyle === false) {
+      if (
+        possibleStyle == null ||
+        possibleStyle === false ||
+        possibleStyle === ''
+      ) {
         continue;
       }
       // Push nested styles back onto the stack to be processed

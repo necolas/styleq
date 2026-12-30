@@ -34,6 +34,7 @@ const [ className, inlineStyle ] = styleq(styles.root, { opacity });
 
 The `styleq` function efficiently merges deeply nested arrays of both extracted and inline style objects.
 
+* `null`, `undefined`, `false` and `''` are ignored, so styles can be conditional, e.g., `name && styles.named`.
 * Compiled styles must set the `$$css` property to `true` for production. And may be a string for development.
 * Any style object without the `$$css` property is treated as an **inline style**.
 * Compiled styles must be static for best performance. Create each object once and reuse it, as results are memoized for the object and not its contents. See [Supporting dynamic styles](#supporting-dynamic-styles).

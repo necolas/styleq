@@ -75,6 +75,37 @@ describe('styleq()', () => {
     expect(styleq([a, b])[0]).toEqual('');
   });
 
+  test('ignores empty values', () => {
+    const a = { $$css: 'a', x: 'x-a' };
+    const b = { $$css: 'b', y: 'y-b' };
+    const transform = vi.fn((style) => style);
+    [
+      styleq,
+      styleqNoCache,
+      styleqNoMix,
+      styleq.factory({ transform }),
+      styleq.factory({ disableMix: true, transform })
+    ].forEach((merge) => {
+      [null, undefined, false, ''].forEach((empty) => {
+        // The second merge uses the cached class names
+        for (let i = 0; i < 2; i++) {
+          expect(merge(empty)).toEqual(['', null, '']);
+          expect(merge(empty, a, [empty, b, empty], empty)).toEqual([
+            'x-a y-b',
+            null,
+            'a; b'
+          ]);
+          expect(merge(a, empty, { z: 1 }, empty)).toEqual([
+            'x-a',
+            { z: 1 },
+            'a'
+          ]);
+        }
+        expect(transform).not.toHaveBeenCalledWith(empty);
+      });
+    });
+  });
+
   test('dedupes class names in complex merges', () => {
     const styles = {
       a: {
