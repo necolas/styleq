@@ -7,8 +7,6 @@
  * @flow strict
  */
 
-'use strict';
-
 import type {
   EitherStyle,
   IStyleq,

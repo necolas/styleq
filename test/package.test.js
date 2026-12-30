@@ -9,11 +9,12 @@ import { execFileSync, execSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 // Builds the package, installs the files that would be published, and loads
 // them in Node. Jest isn't used to load them, as it has its own module loader.
 
-const root = path.join(__dirname, '..');
+const root = fileURLToPath(new URL('..', import.meta.url));
 let dir;
 
 function run(filename, code) {
@@ -48,7 +49,9 @@ describe('package', () => {
       filter: (source) => !ignored.includes(source),
       recursive: true
     });
-    const { scripts, ...packageJson } = require('../package.json');
+    const { scripts, ...packageJson } = JSON.parse(
+      fs.readFileSync(path.join(root, 'package.json'))
+    );
     fs.writeFileSync(
       path.join(copy, 'package.json'),
       JSON.stringify(packageJson)

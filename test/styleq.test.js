@@ -5,11 +5,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-'use strict';
-
+import { jest } from '@jest/globals';
 import v8 from 'v8';
 import vm from 'vm';
-import { styleq } from '../src/styleq';
+import { styleq } from '../src/styleq.js';
 
 const styleqNoCache = styleq.factory({ disableCache: true });
 const styleqNoMix = styleq.factory({ disableMix: true });

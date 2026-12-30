@@ -5,14 +5,12 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-'use strict';
-
-const brotliSizePkg = require('brotli-size');
-const fs = require('fs');
-const path = require('path');
-const yargs = require('yargs/yargs');
-const { hideBin } = require('yargs/helpers');
-const { minify_sync } = require('terser');
+import brotliSizePkg from 'brotli-size';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import yargs from 'yargs/yargs';
+import { hideBin } from 'yargs/helpers';
+import { minify_sync } from 'terser';
 
 // run.js --outfile filename.js
 const argv = yargs(hideBin(process.argv)).option('outfile', {
@@ -23,7 +21,7 @@ const argv = yargs(hideBin(process.argv)).option('outfile', {
 }).argv;
 const outfile = argv.outfile;
 
-const files = [path.join(__dirname, '../dist/styleq.mjs')];
+const files = [fileURLToPath(new URL('../dist/styleq.js', import.meta.url))];
 
 console.log('Running benchmark-size, please wait...');
 

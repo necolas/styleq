@@ -5,9 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-'use strict';
-
-const fs = require('fs');
+import fs from 'fs';
 
 function readJsonFile(filePath) {
   try {
