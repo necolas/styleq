@@ -5,7 +5,7 @@ on:
     paths:
       - ".github/workflows/benchmarks.yml"
       - "benchmark/**"
-      - "configs/.babelrc"
+      - "configs/babel.config.js"
       - "src/**"
       - "test/**"
 

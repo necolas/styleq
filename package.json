@@ -2,7 +2,15 @@
   "version": "0.2.2",
   "name": "styleq",
   "main": "styleq.js",
-  "module": "dist/styleq.js",
+  "module": "styleq.mjs",
+  "types": "styleq.d.ts",
+  "exports": {
+    ".": {
+      "import": "./styleq.mjs",
+      "default": "./styleq.js"
+    },
+    "./package.json": "./package.json"
+  },
   "sideEffects": false,
   "license": "MIT",
   "description": "A quick JavaScript runtime for Atomic CSS compilers.",
@@ -12,13 +20,18 @@
     "dist",
     "*.js",
     "*.js.flow",
+    "*.mjs",
+    "*.mjs.flow",
+    "*.mts",
     "*.ts"
   ],
   "scripts": {
     "benchmark:compare": "node benchmark/compare.js",
     "benchmark:perf": "npm run build && node benchmark/performance.js",
     "benchmark:size": "npm run build && node benchmark/size.js",
-    "build": "babel src --out-dir dist --config-file ./configs/.babelrc",
+    "build": "npm run build:commonjs && npm run build:module",
+    "build:commonjs": "babel src --out-dir dist --config-file ./configs/babel.config.js",
+    "build:module": "npm run build:commonjs -- --env-name module --out-file-extension .mjs",
     "flow": "flow --max-warnings 0 --flowconfig-name ./configs/.flowconfig",
     "jest": "jest ./test",
     "lint": "npm run lint:report -- --fix",
@@ -59,7 +72,7 @@
       "\\.js$": [
         "babel-jest",
         {
-          "configFile": "./configs/.babelrc"
+          "configFile": "./configs/babel.config.js"
         }
       ]
     }
