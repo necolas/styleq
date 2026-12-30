@@ -439,6 +439,20 @@ test('large mix (mix disabled)', () => {
   styleqNoMix([complexNestedStyleFixture, { width: '10px' }]);
 });
 
+test('merged dynamic styles (mix disabled)', () => {
+  styleqNoMix(
+    [basicStyleFixture1, { '--width': '10px' }],
+    [basicStyleFixture2, { '--width': '20px' }]
+  );
+});
+
+test('merged dynamic styles (mix disabled, undefined value)', () => {
+  styleqNoMix(
+    [basicStyleFixture1, { '--width': '10px' }],
+    [basicStyleFixture2, { '--width': undefined }]
+  );
+});
+
 suite.run();
 
 /**
