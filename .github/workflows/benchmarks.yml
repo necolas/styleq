@@ -106,6 +106,6 @@ jobs:
         body: |
           <!-- workflow-benchmarks-perf-data -->
           ### workflow: benchmarks/perf
-          Comparison of performance test results, measured in operations per second. Larger is better.
+          Comparison of performance test results, measured in nanoseconds per call. Smaller is better.
           ${{ steps.collect.outputs.table }}
         edit-mode: replace

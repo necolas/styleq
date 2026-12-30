@@ -48,7 +48,6 @@
     "@babel/preset-flow": "^8.1.7",
     "@eslint/js": "^10.0.1",
     "babel-plugin-syntax-hermes-parser": "^0.37.0",
-    "benchmark": "^2.1.4",
     "eslint": "^10.17.0",
     "flow-bin": "^0.354.0",
     "hermes-eslint": "^0.37.0",
