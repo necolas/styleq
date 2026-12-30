@@ -1,5 +1,5 @@
 {
-  "version": "0.2.3",
+  "version": "0.3.0",
   "name": "styleq",
   "type": "module",
   "main": "dist/cjs/styleq.js",
